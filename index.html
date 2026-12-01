@@ -72,21 +72,29 @@
 </tbody>
 </table>
 </div>
-<div class="p-4 bg-gray-50 border-t flex justify-between items-center">
+<div class="p-4 bg-gray-50 border-t flex flex-wrap justify-between items-center gap-3">
 <button id="btnClear" class="text-red-600 hover:text-red-800 text-sm font-medium disabled:opacity-40" disabled>Limpiar</button>
+<div class="flex items-center gap-2">
+<button id="btnCopy" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-medium disabled:opacity-40 transition-colors flex items-center gap-1.5" disabled>
+<span>📋 Copiar para WhatsApp</span>
+</button>
 <button id="btnSend" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm font-medium disabled:opacity-40" disabled>Enviar Requisición</button>
+</div>
 </div>
 </div>
 </main>
 <footer class="text-center py-4 text-xs text-gray-500 border-t bg-white">&copy; 2026 Requisición Interna</footer>
 <script>
-document.getElementById('date').textContent = new Date().toLocaleDateString('es-ES', { dateStyle: 'full' });
+const dateStr = new Date().toLocaleDateString('es-ES', { dateStyle: 'full' });
+document.getElementById('date').textContent = dateStr;
 let items = [];
 const form = document.getElementById('form');
 const tbody = document.getElementById('tbody');
 const cnt = document.getElementById('cnt');
 const btnClear = document.getElementById('btnClear');
+const btnCopy = document.getElementById('btnCopy');
 const btnSend = document.getElementById('btnSend');
+
 form.addEventListener('submit', e => {
 e.preventDefault();
 const p = document.getElementById('prod').value.trim();
@@ -99,20 +107,63 @@ form.reset();
 render();
 document.getElementById('prod').focus();
 });
+
 window.del = id => { items = items.filter(i=>i.id!==id); render(); };
+
 btnClear.addEventListener('click', () => { if(confirm('¿Limpiar todo?')) { items=[]; render(); } });
-btnSend.addEventListener('click', () => { if(!items.length)return; alert('¡Requisición enviada!'); items=[]; render(); });
+
+function formatRequisition() {
+let text = `📋 *REQUISICIÓN INTERNA* 📋\n`;
+text += `📅 *Fecha:* ${dateStr}\n\n`;
+text += `*Artículos solicitados:* (${items.length})\n`;
+items.forEach((item, idx) => {
+text += `${idx + 1}. *${item.p}*\n`;
+text += `   ▫️ Cantidad: ${item.c} ${item.u}\n`;
+text += `   ▫️ Turno: ${item.t}\n`;
+});
+text += `\n_Enviado desde Requisición Interna_`;
+return text;
+}
+
+btnCopy.addEventListener('click', async () => {
+if(!items.length) return;
+const text = formatRequisition();
+try {
+await navigator.clipboard.writeText(text);
+const originalHTML = btnCopy.innerHTML;
+btnCopy.innerHTML = `<span>✅ ¡Copiado para WhatsApp!</span>`;
+btnCopy.classList.remove('bg-emerald-600', 'hover:bg-emerald-700');
+btnCopy.classList.add('bg-green-700');
+setTimeout(() => {
+btnCopy.innerHTML = originalHTML;
+btnCopy.classList.remove('bg-green-700');
+btnCopy.classList.add('bg-emerald-600', 'hover:bg-emerald-700');
+}, 2500);
+} catch (err) {
+alert('No se pudo copiar al portapapeles. Intenta nuevamente.');
+}
+});
+
+btnSend.addEventListener('click', () => {
+if(!items.length)return;
+alert('¡Requisición enviada!');
+items=[];
+render();
+});
+
 function render() {
 tbody.innerHTML='';
 if(!items.length){
 tbody.innerHTML='<tr><td colspan="6" class="py-8 text-center text-gray-400 italic">No hay artículos.</td></tr>';
 cnt.textContent='0 artículos';
 btnClear.disabled=true;
+btnCopy.disabled=true;
 btnSend.disabled=true;
 return;
 }
 cnt.textContent=`${items.length} ${items.length===1?'artículo':'artículos'}`;
 btnClear.disabled=false;
+btnCopy.disabled=false;
 btnSend.disabled=false;
 items.forEach((item, idx)=>{
 tbody.innerHTML+=`<tr class="hover:bg-gray-50"><td class="py-3 px-4 text-gray-500">${idx+1}</td><td class="py-3 px-4 font-medium">${item.p}</td><td class="py-3 px-4">${item.c}</td><td class="py-3 px-4">${item.u}</td><td class="py-3 px-4"><span class="px-2 py-1 bg-indigo-50 text-indigo-700 rounded-full text-xs font-semibold">${item.t}</span></td><td class="py-3 px-4 text-center"><button onclick="del(${item.id})" class="text-red-500 hover:text-red-700 font-bold px-2 py-1">✕</button></td></tr>`;
